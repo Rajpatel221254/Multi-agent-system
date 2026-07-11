@@ -14,6 +14,7 @@ app.get("/api/status/readyz", (req, res) => {
 });
 
 const proxies = {};
+const agentProxies = {};
 
 function getProxy(sandboxId) {
   const target = `http://sandbox-service-${sandboxId}`; // Construct target URL based on sandboxId
@@ -32,15 +33,41 @@ function getProxy(sandboxId) {
   return proxies[sandboxId];
 }
 
-app.use((req, res, next) => {
-  console.log("Host:", req.headers.host);
-  console.log("URL:", req.url);
+function getAgentProxy(sandboxId) {
+  const target = `http://sandbox-service-${sandboxId}:3000`; // Construct target URL based on sandboxId
 
+  if (!agentProxies[sandboxId]) {
+    agentProxies[sandboxId] = createProxyMiddleware({
+      target,
+      changeOrigin: true,
+      ws: true,
+      onError: (err, req, res) => {
+        console.error(`Error proxying request to ${target}:`, err);
+        res.status(500).json({ error: "Proxy error" });
+      },
+    });
+  }
+  return agentProxies[sandboxId];
+}
+
+app.use((req, res, next) => {
+  const host = req.headers.host;
   const sandboxId = req.headers.host.split(".")[0];
 
-  console.log("Sandbox ID:", sandboxId);
+  /**
+   * pod1.preview.localhost
+   * pod1.agent.localhost
+   */
 
-  return getProxy(sandboxId)(req, res, next);
+  if (host.split(".")[1] === "agent") {
+    
+    return getAgentProxy(sandboxId)(req, res, next);
+
+  } else if (host.split(".")[1] === "preview") {
+    
+    return getProxy(sandboxId)(req, res, next);
+  
+  }
 });
 
 export default app;
