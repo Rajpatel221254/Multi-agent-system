@@ -84,17 +84,19 @@ app.get("/list-files", async (req, res) => {
  * ]
  */
 app.get("/read-files", async (req, res) => {
-  const files = req.query.files.split(",");
+  const files = req.query.files;
 
-  if (!files || files.length === 0) {
+  if (!files) {
     return res.status(400).json({
-      message: "No files provided",
+      message: "No files specified in query parameter",
       status: "error",
     });
   }
 
-  const fileContents = await Promise.all(
-    files.map(async (file) => {
+  const fileList = files.split(",");
+
+  const results = await Promise.all(
+    fileList.map(async (file) => {
       const filePath = path.join(WORKING_DIR, file);
       try {
         const content = await fs.promises.readFile(filePath, "utf-8");
@@ -112,8 +114,7 @@ app.get("/read-files", async (req, res) => {
 
   res.status(200).json({
     message: "File contents",
-    status: "success",
-    files: fileContents,
+    files: results,
   });
 });
 
