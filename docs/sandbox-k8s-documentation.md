@@ -1,4 +1,4 @@
-# Sandbox Service and Kubernetes Documentation
+# Sandbox Service and Kubernetes Documentation introduction
 
 ## What this folder does
 This folder builds a simple sandbox environment for previewing a frontend template in the browser. It creates a temporary Kubernetes pod for each sandbox, exposes it through a service, and uses a router to forward requests to the correct sandbox instance.
